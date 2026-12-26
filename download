@@ -1,19 +1,25 @@
-# macOS
-.DS_Store
-**/.DS_Store
+# Server
+NODE_ENV=development
+PORT=5002
 
-# Node
-node_modules/
+# MongoDB
+MONGODB_URI=mongodb://127.0.0.1:27017/epms
 
-# Build
-dist/
-build/
+# JWT
+JWT_ACCESS_SECRET=change_this_access_secret
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_SECRET=change_this_refresh_secret
+JWT_REFRESH_EXPIRES_IN=7d
 
-# Environment
-.env
-.env.local
+# Cookies
+COOKIE_DOMAIN=localhost
+# "true" only when serving over HTTPS in production
+COOKIE_SECURE=false
 
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+# CORS - the origin of the deployed/dev frontend
+CLIENT_ORIGIN=http://localhost:5173
+
+# Default admin seeded on first boot
+ADMIN_NAME=System Admin
+ADMIN_EMAIL=admin@company.com
+ADMIN_PASSWORD=Admin@123
