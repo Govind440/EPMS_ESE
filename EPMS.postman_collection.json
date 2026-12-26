@@ -1,0 +1,407 @@
+{
+  "info": {
+    "name": "EPMS API",
+    "description": "Employee Project Management System API collection. Descriptions are used as inline comments because JSON does not support comments. Set {{baseUrl}} to your running backend, and log in first so Postman can reuse the HTTP-only cookies for authenticated requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5002/api" },
+    { "key": "employeeId", "value": "" },
+    { "key": "projectId", "value": "" },
+    { "key": "milestoneId", "value": "" },
+    { "key": "sprintId", "value": "" },
+    { "key": "taskId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "System",
+      "description": "Health and operational checks for the API root.",
+      "item": [
+        {
+          "name": "Health Check",
+          "description": "Verifies that the API process is alive and responding.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Authentication flows that rely on HTTP-only cookies.",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "description": "Authenticates the seeded admin user and stores access and refresh cookies for later requests.",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@company.com\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "description": "Exchanges the stored refresh cookie for a new access cookie without changing the current session.",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Get Current User",
+          "description": "Returns the currently authenticated user record from the session cookie.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Change Password",
+          "description": "Updates the logged-in user's password using the current password and a new password.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Admin@123\",\n  \"newPassword\": \"NewPass@123\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/change-password"
+          }
+        },
+        {
+          "name": "Logout",
+          "description": "Clears the stored authentication cookies and invalidates the current session.",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Employees (Admin)",
+      "description": "Admin-only employee management plus the shared self-profile route.",
+      "item": [
+        {
+          "name": "Create Employee",
+          "description": "Creates a new employee and stores the returned employee id in {{employeeId}} for later requests.",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Employee\",\n  \"email\": \"jane@company.com\",\n  \"password\": \"Passw0rd!\",\n \"phone\": \"1234567890\",\n  \"designation\": \"Software Engineer\",\n  \"department\": \"Engineering\"\n}"
+            },
+            "url": "{{baseUrl}}/employees",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "const payload = pm.response.json();",
+                    "const employee = payload?.data?.employee;",
+                    "const employeeId = employee?._id || employee?.id;",
+                    "if (employeeId) {",
+                    "  pm.collectionVariables.set('employeeId', employeeId);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "List Employees",
+          "description": "Fetches the paginated employee list using the same search and paging query params as the backend.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/employees?search=&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Employee By Id",
+          "description": "Fetches a single employee using the stored {{employeeId}} value.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Update Employee",
+          "description": "Updates admin-managed employee fields such as designation and department.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"designation\": \"Senior Software Engineer\",\n  \"department\": \"HR\"\n}"
+            },
+            "url": "{{baseUrl}}/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Reset Employee Password",
+          "description": "Lets an admin set a new password for an employee without knowing the current password.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"TempPass@123\"\n}"
+            },
+            "url": "{{baseUrl}}/employees/{{employeeId}}/reset-password"
+          }
+        },
+        {
+          "name": "Delete Employee",
+          "description": "Deletes the employee whose id is stored in {{employeeId}}.",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/employees/{{employeeId}}"
+          }
+        },
+        {
+          "name": "Update Own Profile",
+          "description": "Updates the authenticated user's own profile fields using the shared self-service route.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane\",\n  \"phone\": \"9999999999\"\n}"
+            },
+            "url": "{{baseUrl}}/employees/me/profile"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "description": "Project CRUD, progress tracking, and client assignment.",
+      "item": [
+        {
+          "name": "Create Project (Admin)",
+          "description": "Creates a project along with its first milestone. Saves the new id to {{projectId}} for later requests.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body?.data?.project?._id) {",
+                  "  pm.collectionVariables.set('projectId', body.data.project._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"projectName\": \"Website Revamp\",\n  \"industry\": \"Information Technology\",\n  \"service\": \"Web Development\",\n  \"projectType\": \"Client\",\n  \"description\": \"Redesign of the marketing website.\",\n  \"startDate\": \"2026-01-01\",\n  \"endDate\": \"2026-03-31\",\n  \"pointOfContact\": \"{{employeeId}}\",\n  \"projectManager\": \"{{employeeId}}\",\n  \"teamMembers\": [\"{{employeeId}}\"],\n  \"milestone\": {\n    \"name\": \"Discovery\",\n    \"description\": \"Requirements gathering and research.\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/projects"
+          }
+        },
+        {
+          "name": "List All Projects (Admin)",
+          "description": "Lists all projects with the backend's supported filters and paging params.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/projects?stage=All&status=&priority=&search=&sortBy=&sortOrder=&page=1&limit=20"
+          }
+        },
+        {
+          "name": "List My Projects (Employee)",
+          "description": "Lists only the projects assigned to the authenticated user.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/projects/mine?stage=All&status=&priority=&search=&sortBy=&sortOrder=&page=1&limit=20"
+          }
+        },
+        {
+          "name": "Get Project By Id",
+          "description": "Fetches a single project using the stored {{projectId}} value.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Update Project (Admin)",
+          "description": "Updates admin-controlled project fields such as stage and status.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stage\": \"Execution\",\n  \"status\": \"On Track\"\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}"
+          }
+        },
+        {
+          "name": "Update Project Progress",
+          "description": "Updates progress for a project and lets the backend derive the stage when needed.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"progress\": 40\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}/progress"
+          }
+        },
+        {
+          "name": "Assign Client (Admin)",
+          "description": "Attaches client details to a project. Send \"client\": null to unassign.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"name\": \"Acme Corp\",\n    \"email\": \"contact@acme.test\",\n    \"company\": \"Acme Corporation\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}/client"
+          }
+        },
+        {
+          "name": "Delete Project (Admin)",
+          "description": "Deletes the project whose id is stored in {{projectId}}.",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/projects/{{projectId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Planning",
+      "description": "Milestone -> Sprint -> Task hierarchy, nested under a project. Run these in order after creating a project; each request saves the id it creates for the next one.",
+      "item": [
+        {
+          "name": "Add Milestone (Admin)",
+          "description": "Adds a milestone to the project stored in {{projectId}} and saves its id to {{milestoneId}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const milestones = body?.data?.project?.milestones;",
+                  "if (milestones?.length) {",
+                  "  pm.collectionVariables.set('milestoneId', milestones[milestones.length - 1]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Design Phase\",\n  \"description\": \"UI/UX design and prototyping.\"\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}/milestones"
+          }
+        },
+        {
+          "name": "Add Sprint (Admin)",
+          "description": "Adds a sprint to the milestone stored in {{milestoneId}} and saves its id to {{sprintId}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const milestones = body?.data?.project?.milestones || [];",
+                  "const milestone = milestones.find((m) => m._id === pm.collectionVariables.get('milestoneId'));",
+                  "const sprints = milestone?.sprints;",
+                  "if (sprints?.length) {",
+                  "  pm.collectionVariables.set('sprintId', sprints[sprints.length - 1]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sprint 1\",\n  \"startDate\": \"2026-01-01\",\n  \"endDate\": \"2026-01-14\"\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}/milestones/{{milestoneId}}/sprints"
+          }
+        },
+        {
+          "name": "Add Task (Admin)",
+          "description": "Adds a task to the sprint stored in {{sprintId}} and saves its id to {{taskId}}.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const milestones = body?.data?.project?.milestones || [];",
+                  "const milestone = milestones.find((m) => m._id === pm.collectionVariables.get('milestoneId'));",
+                  "const sprint = milestone?.sprints?.find((s) => s._id === pm.collectionVariables.get('sprintId'));",
+                  "const tasks = sprint?.tasks;",
+                  "if (tasks?.length) {",
+                  "  pm.collectionVariables.set('taskId', tasks[tasks.length - 1]._id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Wireframe the homepage\",\n  \"description\": \"Draft low-fidelity wireframes for review.\",\n  \"priority\": \"High\",\n  \"status\": \"To Do\",\n  \"estimatedEffort\": \"3d\",\n  \"assignedTo\": [\"{{employeeId}}\"],\n  \"tags\": [\"design\"],\n  \"dueDate\": \"2026-01-10\"\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}/milestones/{{milestoneId}}/sprints/{{sprintId}}/tasks"
+          }
+        },
+        {
+          "name": "Update Task (Admin/Employee)",
+          "description": "Updates the task stored in {{taskId}} — e.g. to move it to a new status.",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"In Progress\"\n}"
+            },
+            "url": "{{baseUrl}}/projects/{{projectId}}/milestones/{{milestoneId}}/sprints/{{sprintId}}/tasks/{{taskId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "description": "Role-aware summary endpoint for admins and employees.",
+      "item": [
+        {
+          "name": "Get Summary",
+          "description": "Returns the summary statistics available to the authenticated user.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/summary"
+          }
+        }
+      ]
+    }
+  ]
+}
